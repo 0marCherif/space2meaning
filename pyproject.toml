@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "space2meaning"
+version = "0.1.0"
+description = "Explore transformations induced by directions in language-model embedding space."
+requires-python = ">=3.11"
+dependencies = [
+  "accelerate>=1.0",
+  "numpy>=2.0",
+  "torch>=2.4",
+  "transformers>=4.48,<5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

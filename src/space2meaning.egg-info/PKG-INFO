@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: space2meaning
+Version: 0.1.0
+Summary: Explore transformations induced by directions in language-model embedding space.
+Requires-Python: >=3.11
+Requires-Dist: accelerate>=1.0
+Requires-Dist: numpy>=2.0
+Requires-Dist: torch>=2.4
+Requires-Dist: transformers<5,>=4.48
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"

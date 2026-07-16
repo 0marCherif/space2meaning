@@ -1,0 +1,36 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# LaTeX build intermediates (compiled PDFs remain available)
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Local model caches and downloaded weights
+.cache/
+huggingface/
+checkpoints/
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Raw experiment artifacts can become large. Keep compact reports tracked.
+outputs/
+artifacts/
+
+# Editor and OS noise
+.idea/
+.vscode/
+.DS_Store

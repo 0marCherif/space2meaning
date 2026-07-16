@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+src/space2meaning/__init__.py
+src/space2meaning/experiment.py
+src/space2meaning.egg-info/PKG-INFO
+src/space2meaning.egg-info/SOURCES.txt
+src/space2meaning.egg-info/dependency_links.txt
+src/space2meaning.egg-info/requires.txt
+src/space2meaning.egg-info/top_level.txt
+tests/test_experiment.py
