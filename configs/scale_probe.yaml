@@ -1,0 +1,44 @@
+experiment:
+  name: scale_probe
+  output_root: runs
+  seed: 2718
+
+model:
+  name: Qwen/Qwen3-8B
+  dtype: bfloat16
+  device_map: auto
+  chat_template_kwargs:
+    enable_thinking: false
+  prompt: 'What is the meaning of the word "X"? Describe it precisely in one paragraph.'
+  placeholder_text: X
+  max_new_tokens: 120
+  temperature: 0.9
+  top_p: 0.95
+
+sampling:
+  point_counts:
+    random_sphere: 2
+    random_gaussian_diag: 2
+    interpolation: 1
+    extrapolation: 1
+    token: 0
+  norm_multipliers: [0.5, 1.0, 2.0]
+  lexical_pairs:
+    - [small, large]
+  random_directions: 0
+  alphas: [-0.5, 0.0, 0.5]
+
+stability:
+  generations_per_point: 5
+
+trajectories:
+  anchors: 2
+  generations_per_position: 1
+
+analysis:
+  encoder: BAAI/bge-m3
+  bootstrap_samples: 1000
+
+reporting:
+  temperature: 0.2
+  max_new_tokens: 160

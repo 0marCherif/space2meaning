@@ -1,0 +1,509 @@
+\documentclass[11pt]{article}
+
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{url}
+
+\title{Space-to-Meaning: Verbalizing Points and Directions\\
+in Language Model Input Embedding Spaces}
+
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can a language model describe an arbitrary point in its own input embedding
+space, and can repeated descriptions reveal the meaning of a vector direction?
+We replace one placeholder token immediately after embedding lookup in
+Qwen3-8B, leaving all weights frozen, and ask the model for a natural-language
+definition.  We first test whether repeated stochastic descriptions of fixed
+continuous points are point-specific.  Across 20 off-vocabulary points and four
+token controls, valid continuous-point descriptions have mean within-point
+semantic similarity 0.808 versus 0.525 between points.  We then move ten
+anchors along four parallel directions and compare semantic differences between
+adjacent textual descriptions.  Two lexical offsets produce positive
+within-direction coherence gaps (0.100 and 0.156), while their mean and a
+norm-matched random direction do not.  A scale probe further shows that
+description stability is non-monotonic in vector norm.  These results support a
+limited \emph{space-to-meaning} interface: some arbitrary points elicit
+repeatable descriptions, and some directions induce shared textual changes,
+but neither property is universal.  We release the intervention code, all
+generations, vectors, and analysis artifacts.
+\end{abstract}
+
+\section{Introduction}
+
+Language models operate on continuous vectors but communicate in text.  This
+creates an appealing interpretability opportunity: instead of projecting a
+representation onto a few vocabulary items or assigning it one feature label,
+one may place the vector into a suitable prompt and let the model explain it in
+natural language.  SelfIE and Patchscopes show that language models can
+verbalize hidden representations through activation patching
+\citep{chen2024selfie,ghandeharioun2024patchscopes}.  InSPEcT applies a related
+idea to learned continuous prompts \citep{ramati2025inspect}.  We investigate a
+different object: the geometry of a model's \emph{input embedding space} itself.
+
+Our motivating question is not only ``what does this point mean?'' but ``what
+does this displacement mean?''  Given starting points
+$p_1,\ldots,p_n$ and one direction $d$, we query the model at parallel
+trajectories $p_i+\alpha d$.  If descriptions change in similar ways across
+anchors, then $d$ has an empirically recoverable, natural-language
+interpretation over that region.  This shifts attention from decoding one
+activation to comparing transformations across many contexts.
+
+Two basic conditions must hold before such an interpretation is credible.
+First, a fixed off-vocabulary point should produce descriptions more similar to
+one another than to descriptions of other points despite stochastic decoding.
+Second, a shared vector displacement should induce semantic changes that agree
+across anchors more than changes induced by other directions.  Both conditions
+can fail: random points may be out of distribution, generations may collapse to
+generic prose, and a direction may only have local or nonlinear effects.
+
+We make four contributions:
+\begin{itemize}
+  \item We implement and exactly validate direct input-embedding substitution
+        for a one-token slot, with an architectural check against models that
+        reintroduce token identity after the initial lookup.
+  \item We define an evaluation protocol for point-specific description
+        stability over token, interpolation, extrapolation, and random points.
+  \item We evaluate directions through semantic differences along ten parallel
+        trajectories, with lexical and random controls.
+  \item We release a reproducible pilot containing 282 stability generations,
+        600 trajectory generations, 44 model-written reports, the injected
+        vectors, derived embeddings, pairwise metrics, and configuration and
+        environment metadata.
+\end{itemize}
+
+The result is deliberately narrower than a claim that embedding space has a
+global natural-language coordinate system.  It is evidence that point and
+direction verbalization can be measured, and that success depends strongly on
+point family, direction, and scale.
+
+\section{Related Work}
+
+\paragraph{Verbalizing internal representations.}
+SelfIE asks a model to interpret its own hidden embeddings and uses the resulting
+text for inspection and control \citep{chen2024selfie}.  Patchscopes generalizes
+representation inspection by patching source representations into target
+prompts and layers \citep{ghandeharioun2024patchscopes}.  InSPEcT specializes a
+Patchscope to describe learned soft prompts, showing that textual descriptions
+can expose task and bias information \citep{ramati2025inspect}.  Self-explaining
+SAE features similarly patch decoder directions into prompts and emphasize that
+scale is central to explanation quality \citep{kharlapenko2024sae}.  Our
+mechanism is closest to these methods, but our object of study is different:
+we intervene at the initial lookup and evaluate a direction from changes across
+parallel trajectories rather than interpreting one hidden activation or feature.
+
+\paragraph{Embedding-to-text interfaces.}
+Vec2Text reconstructs source text from fixed text-encoder embeddings through
+iterative generation \citep{morris2023vec2text}.  The Embedding Language Model
+uses learned adapters to translate external domain embeddings into an LLM's
+token space and generate narratives \citep{tennenholtz2024elm}.  In contrast,
+our vectors already inhabit the subject model's input space, and we train no
+decoder or adapter.  The model is used as both the system under intervention
+and the verbalizer.
+
+\paragraph{Directions and representation engineering.}
+Vector offsets have long been used to expose regularities in distributed word
+representations \citep{mikolov2013distributed}.  Representation engineering
+identifies and manipulates high-level directions in model activations
+\citep{zou2023representation}.  Such work typically begins with a known
+attribute, behavioral contrast, or learned probe.  We instead ask whether the
+meaning of a supplied direction can be inferred from repeated model-generated
+descriptions, without training a direction classifier.  Our lexical offsets are
+controls, not a direction-discovery method.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Direct input-embedding intervention}
+
+Let a causal language model have vocabulary embedding matrix
+$E\in\mathbb{R}^{|V|\times d}$.  We use the prompt:
+\begin{quote}
+\small
+\texttt{What is the meaning of the word "X"? Describe it precisely in one
+paragraph.}
+\end{quote}
+The tokenizer maps \texttt{X} to exactly one token at position $k$.  After the
+ordinary embedding lookup, a forward hook replaces only
+$E[x_k]$ with a chosen vector $v\in\mathbb{R}^{d}$:
+\begin{equation}
+  h^{(0)}_j =
+  \begin{cases}
+    v & j=k,\\
+    E[x_j] & j\neq k.
+  \end{cases}
+\end{equation}
+The position encoding, transformer blocks, output head, and all model parameters
+remain unchanged.  We sample a completion $y\sim P_\theta(\cdot\mid h^{(0)})$
+and treat it as the model's description $f_\theta(v)$.
+
+\paragraph{Exactness test.}
+Hook placement is easy to get wrong, especially when generation caches and chat
+templates are involved.  Before every experiment, we replace \texttt{X} with
+the exact embedding of a known one-token word and compare next-token logits with
+those from the ordinary prompt containing that word.  For our run, the maximum
+and mean absolute differences are both 0.0.  We also reject architectures
+declaring per-layer embeddings: re-injecting discrete token identity at later
+layers would confound an intervention intended to vary only the initial point.
+
+\subsection{Point families}
+
+We compute the vocabulary mean $\mu$, coordinate-wise standard deviation
+$\sigma$, radius distribution $\|E_i-\mu\|_2$, and median token norm.  The pilot
+contains 24 points:
+\begin{itemize}
+  \item eight \textbf{sphere} points $\mu+r_{0.5}u$, where $u$ is a random unit
+        vector and $r_{0.5}$ is the median vocabulary radius;
+  \item six \textbf{diagonal-Gaussian} points
+        $\mu+\sigma\odot\epsilon$, $\epsilon\sim\mathcal{N}(0,I)$;
+  \item four \textbf{interpolations}
+        $(1-\lambda)E_a+\lambda E_b$, $\lambda\sim U(0.2,0.8)$;
+  \item two \textbf{extrapolations} with
+        $\lambda\in[-0.6,-0.2]\cup[1.2,1.6]$; and
+  \item four real-token controls drawn from the direction words.
+\end{itemize}
+Each point receives eight independent descriptions at temperature 0.9 and
+top-$p$ 0.95, yielding 192 generations.
+
+\subsection{Point stability}
+
+Descriptions are embedded with BGE-M3 \citep{chen2024bgem3}.  Let $z_{i,r}$ be
+the normalized sentence embedding for repetition $r$ of point $i$.  We compare:
+\begin{align}
+S_{\mathrm{intra}} &=
+  \mathbb{E}_{i,r<s}\left[z_{i,r}^{\top}z_{i,s}\right],\\
+S_{\mathrm{inter}} &=
+  \mathbb{E}_{i\neq j,r,s}\left[z_{i,r}^{\top}z_{j,s}\right],\\
+\Delta_{\mathrm{point}} &= S_{\mathrm{intra}}-S_{\mathrm{inter}}.
+\end{align}
+A positive gap indicates point-specific repeatability rather than a prompt-only
+template.  We report all generations and a valid-only view.  An output is marked
+malformed when it is extremely short or contains unconsumed model control
+tokens; malformed generations remain in the released data but are excluded from
+valid-only semantic metrics.
+
+\subsection{Parallel trajectories}
+
+For anchor $p_i$, direction $d_q$, and scalar
+$\alpha\in\{-0.5,-0.25,0,0.25,0.5\}$, we query:
+\begin{equation}
+  v_{i,q,\alpha}=p_i+\alpha d_q.
+\end{equation}
+We use ten non-token anchors and three generations per position.  Four
+directions are tested: the offsets
+$E_{\mathrm{large}}-E_{\mathrm{small}}$ and
+$E_{\mathrm{hot}}-E_{\mathrm{cold}}$, their arithmetic mean, and a random unit
+direction scaled to the median lexical-offset norm.  This produces 600
+descriptions.
+
+We represent a textual transition by a difference of normalized description
+embeddings:
+\begin{equation}
+  \delta_{i,q,\alpha,r,s}
+  =z_{i,q,\alpha_{s+1},r}-z_{i,q,\alpha_s,r}.
+\end{equation}
+Cosine similarity between deltas from different anchors estimates whether the
+same direction induces a shared semantic displacement.  The
+\textbf{intra-direction} score compares deltas with the same $q$; the
+\textbf{inter-direction} baseline compares deltas with different $q$.  Their
+difference $\Delta_{\mathrm{dir}}$ is our primary direction metric.
+
+\subsection{Natural-language trajectory reports}
+
+For each anchor--direction pair, the subject model receives the ordered
+descriptions and writes a report naming stable content, changes along $\alpha$,
+and an explicit transformation sentence.  It then synthesizes the ten reports
+for each direction.  This stage makes the final interpretation readable, but
+does not replace the quantitative delta comparison: report prompts can induce
+similar rhetoric even when the underlying trajectories differ.
+
+\section{Experimental Setup}
+
+We use Qwen3-8B \citep{yang2025qwen3} in bfloat16 with thinking disabled.  The
+embedding matrix has 151,936 rows and dimension 4,096.  Generation uses at most
+120 new tokens.  All random sampling is seeded; the pilot seed is 1729.  Runs
+were executed with PyTorch 2.13.0, Transformers 5.14.1, CUDA 13.0, and one
+NVIDIA A100 80GB.  We use 2,000 bootstrap resamples of the pairwise score arrays
+for descriptive 95\% intervals.  These intervals do not correct for dependence
+among pairs and should not be read as confirmatory hypothesis tests.
+
+The scale probe uses six fresh continuous points, five descriptions per point,
+and norm multipliers $m\in\{0.5,1,2\}$ applied as $mv$.  Its seed is 2718 and
+it yields 90 additional descriptions.
+
+\section{Results}
+
+\subsection{Fixed points have distinguishable descriptions}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Scope & Intra & Inter & Gap \\
+\midrule
+All points, all outputs       & .817 & .533 & .283 \\
+Continuous, all outputs       & .789 & .523 & .266 \\
+All points, valid only        & .839 & .540 & .299 \\
+Continuous, valid only        & .808 & .525 & .283 \\
+\bottomrule
+\end{tabular}
+\caption{Mean BGE-M3 cosine similarity for repeated descriptions of the same
+point (Intra) and descriptions of different points (Inter).}
+\label{tab:point-main}
+\end{table}
+
+Table~\ref{tab:point-main} supports the first prerequisite.  For valid
+continuous-point generations, within-point similarity is 0.808
+(pairwise-bootstrap interval [0.791, 0.824]) versus 0.525
+([0.523, 0.527]) between points, a gap of 0.283.  Including malformed outputs
+reduces within-point similarity but leaves the qualitative separation intact.
+The overall malformed rate is 19.3\% (37/192), showing that direct
+verbalization is useful but not uniformly reliable.
+
+Point construction matters substantially.  Interpolations and extrapolations
+have within-point similarities 0.947 and 0.958, close to real-token controls at
+0.953.  Diagonal-Gaussian and sphere points are less stable at 0.744 and 0.702.
+The latter remain above their between-point baselines (gaps 0.211 and 0.156),
+but they are the strongest evidence against treating all in-distribution-radius
+vectors as equally interpretable.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../runs/20260719T120956Z_pilot/figures/stability_intra_inter.png}
+  \caption{Point-description stability by scope and point family.  Repeated
+  descriptions of interpolated, extrapolated, and token points are especially
+  stable; arbitrary random points are harder.}
+  \label{fig:stability}
+\end{figure}
+
+\subsection{Some directions yield shared semantic deltas}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Direction & Intra & Gap vs.\ .025 & 95\% interval \\
+\midrule
+small$\rightarrow$large & .125 & .100 & [.087,.167] \\
+cold$\rightarrow$hot    & .181 & .156 & [.146,.216] \\
+lexical mean            & .016 & -.009 & [-.009,.039] \\
+random, norm-matched    & .012 & -.013 & [-.010,.034] \\
+\bottomrule
+\end{tabular}
+\caption{Mean cosine similarity of textual semantic deltas across different
+anchors.  The shared inter-direction baseline is 0.025.}
+\label{tab:directions}
+\end{table}
+
+Table~\ref{tab:directions} gives the primary trajectory result.  The two
+individual lexical offsets produce positive cross-anchor coherence.  The
+cold-to-hot offset is strongest, with within-direction delta similarity 0.181
+and a 0.156 gap over the mixed-direction baseline.  The small-to-large offset
+has a smaller but positive 0.100 gap.  In contrast, averaging the two lexical
+offsets does not preserve the effect, and the random direction behaves like the
+baseline.
+
+This pattern is informative in two ways.  First, the method does not declare
+every direction meaningful: half of the tested directions fail.  Second,
+semantic direction composition is not guaranteed by vector arithmetic.  The
+mean of two individually coherent directions is not itself coherent at the
+tested scale and anchors.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../runs/20260719T120956Z_pilot/figures/trajectory_delta_consistency.png}
+  \caption{Cross-anchor consistency of adjacent textual changes.  Only the two
+  individual lexical offsets rise clearly above the inter-direction baseline.}
+  \label{fig:direction}
+\end{figure}
+
+Trajectory generation is also less robust than fixed-point generation: 27.3\%
+of the 600 outputs meet the malformed criterion.  Delta counts therefore differ
+by direction after filtering.  This missingness can bias comparisons if a
+direction systematically causes generation failure; malformed rate should be
+treated as an outcome, not merely preprocessing noise.
+
+\subsection{Generated reports are readable but weakly discriminative}
+
+All 44 trajectory and synthesis reports are structurally valid.  Full report
+embeddings have mean inter-direction similarity 0.865, while within-direction
+values range from 0.848 to 0.896.  Restricting comparison to extracted
+``Transformation'' sentences lowers the shared similarity to 0.696 but still
+does not cleanly separate successful from failed directions.  For example, the
+lexical mean receives a transformation-sentence similarity of 0.717 despite its
+near-zero trajectory-delta coherence.
+
+The subject model is therefore capable of producing fluent comparative reports
+even when quantitative evidence for a shared direction is absent.  We keep
+these reports as qualitative summaries, but the results caution against using
+LLM-written explanations as their own validation.
+
+\subsection{Stability is non-monotonic in vector scale}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Norm multiplier & Intra & Inter & Gap \\
+\midrule
+0.5 & .770 & .506 & .264 \\
+1.0 & .725 & .528 & .196 \\
+2.0 & .792 & .501 & .291 \\
+\bottomrule
+\end{tabular}
+\caption{Scale probe over six continuous points and five descriptions per
+point.  Multiplying vectors by two is most discriminative in this small sample,
+while the vocabulary-like scale is weakest.}
+\label{tab:scale}
+\end{table}
+
+Table~\ref{tab:scale} shows no monotonic decrease in quality away from the
+original scale.  The 2.0 multiplier has the largest point-specific gap (0.291),
+followed by 0.5 (0.264), then 1.0 (0.196).  Since the probe uses only six points,
+we do not interpret 2.0 as generally optimal.  The result instead confirms that
+scale is an experimental variable that must be calibrated per model, point
+family, prompt, and direction.
+
+\section{Discussion}
+
+\paragraph{What is supported.}
+An arbitrary continuous input point can elicit more than generic completion
+behavior: repeated descriptions identify the same point substantially better
+than another point.  Moreover, semantic changes along some parallel
+trajectories agree across anchors.  This makes a measurable space-to-meaning
+interface possible without training an adapter or probe.
+
+\paragraph{What is not supported.}
+The descriptions are not guaranteed to reveal all information represented by a
+point, nor to be faithful mechanistic explanations.  We do not establish a
+global semantic manifold, a unique textual label for each point, or a causal
+feature of downstream model behavior.  The lexical offsets are constructed
+from known words; discovering and validating unknown directions remains open.
+The failed lexical mean also argues against assuming linear semantic
+composition from isolated successes.
+
+\paragraph{Geometry versus language prior.}
+The model's continuation depends jointly on the injected vector, the fixed
+question, and its learned language prior.  High within-point similarity could
+partly reflect deterministic attraction to a familiar completion basin.
+Between-point controls reduce but do not eliminate this concern.  Stronger
+faithfulness tests should compare prompts, models, paraphrases, nearest-token
+baselines, and behavioral consequences of the inferred interpretation.
+
+\paragraph{Architecture is part of the intervention.}
+Input replacement only has a clean meaning when the vector supplied at lookup
+is the sole token-identity signal propagated forward.  Architectures that
+reintroduce a token-specific embedding at each layer silently violate this
+assumption.  Exact substitution tests and explicit architectural checks should
+therefore be standard for continuous-token interventions.
+
+\section{Conclusion}
+
+We study natural-language interpretation of both points and directions in an
+LLM input embedding space.  Qwen3-8B gives point-specific descriptions for
+multiple families of off-vocabulary vectors, though random points are less
+stable and malformed outputs are common.  Across ten parallel trajectories,
+two lexical directions induce coherent semantic deltas while a lexical mean and
+a random control do not.  These mixed results are the intended outcome of the
+protocol: direction explanations become falsifiable empirical claims rather
+than fluent labels.  Scaling to more directions, prompts, models, and causal
+tests can determine where this interface is genuinely informative.
+
+\section*{Limitations}
+
+This is one pilot on one model, prompt, language, and hardware environment.
+There are only 24 pilot points, ten trajectory anchors, four directions, and six
+scale-probe points.  The lexical directions are positive controls and may align
+with token-level behavior more readily than arbitrary discovered directions.
+The alpha range is fixed and may miss a direction's useful window.
+
+BGE-M3 similarity is an imperfect proxy for semantic equivalence, and vector
+differences between normalized text embeddings are not guaranteed to form a
+linear semantic space.  Pairwise observations share generations, so the
+reported bootstrap intervals underestimate some dependence.  The malformed
+filter is heuristic and can create direction-dependent selection effects.
+Natural-language reports are generated by the subject model and are neither
+independent judgments nor evidence of privileged access to its internals.
+
+Direct input embeddings are not contextual hidden activations.  Conclusions
+therefore do not automatically transfer to residual-stream features, sparse
+autoencoder directions, or behavioral steering vectors.  Finally, our
+experiment probes generated definitions rather than causal task behavior; a
+description can be stable and still be unfaithful to the computation used in
+other contexts.
+
+\section*{Ethical Considerations}
+
+The released data contains only prompts, model-generated text, synthetic
+vectors, and derived metrics; it contains no human-subject or private data.
+Generated text may nevertheless contain stereotypes, offensive language, or
+confident factual errors inherited from the subject model.  Users should not
+treat a verbalized vector as a ground-truth explanation or use it as the sole
+basis for safety decisions.  The method may also expose information encoded in
+model representations, analogous to embedding-inversion concerns
+\citep{morris2023vec2text}; applications to proprietary or user-derived
+representations require appropriate access controls.
+
+\bibliography{references}
+
+\appendix
+
+\section{Reproducibility Details}
+
+\paragraph{Pilot inventory.}
+The released pilot contains 192 stability rows, 600 trajectory rows, 40
+anchor-level reports, four direction-level syntheses, four injected directions,
+24 points, all BGE-M3 embeddings, pairwise CSV files, aggregate JSON and CSV
+metrics, and two figures.  The scale probe contains 90 generations and its
+corresponding vectors and analyses.  Every run includes its resolved YAML
+configuration and metadata recording model classes, embedding shape, placeholder
+position and token, exactness-test result, software versions, and GPU.
+
+\paragraph{Seeds.}
+Point and direction sampling use the experiment seed.  Generation seeds are
+derived deterministically from the point, scale, direction, alpha, and
+repetition indices.  Commands are resumable: existing rows are identified by
+their experimental keys and not regenerated.
+
+\paragraph{Analysis caveat.}
+All cosine values are computed from stored float embeddings and can be
+reproduced without loading Qwen3-8B.  Regenerating text can still differ across
+hardware or library versions despite fixed seeds.
+
+\section{Additional Point-Family Results}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Point family & Intra & Inter & Gap \\
+\midrule
+Token controls     & .953 & .687 & .266 \\
+Interpolation      & .947 & .553 & .395 \\
+Extrapolation      & .958 & .487 & .471 \\
+Diagonal Gaussian  & .744 & .533 & .211 \\
+Random sphere      & .702 & .546 & .156 \\
+\bottomrule
+\end{tabular}
+\caption{Pilot point stability before malformed-output filtering, grouped by
+construction method.  Inter-family baselines are computed within each family.}
+\label{tab:point-family}
+\end{table}
+
+\end{document}

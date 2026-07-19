@@ -1,0 +1,461 @@
+{
+  "encoder": "BAAI/bge-m3",
+  "metrics": [
+    {
+      "metric": "text_length_characters",
+      "category": "stability",
+      "mean": 482.6614583333333,
+      "median": 555.5,
+      "count": 192
+    },
+    {
+      "metric": "malformed_output_rate",
+      "category": "stability",
+      "mean": 0.19270833333333334,
+      "median": 0.0,
+      "count": 192
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "all",
+      "category": "intra_point",
+      "mean": 0.8166976934298873,
+      "median": 0.9338085055351257,
+      "ci_low": 0.8023902035273967,
+      "ci_high": 0.8308899086512004,
+      "count": 672
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "all",
+      "category": "inter_point",
+      "mean": 0.5332156180798926,
+      "median": 0.5242627561092377,
+      "ci_low": 0.5318641498176199,
+      "ci_high": 0.5344771403195909,
+      "count": 17664
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "all",
+      "category": "intra_minus_inter",
+      "mean": 0.2834820753499947,
+      "median": 0.40954574942588806,
+      "count": 672
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "continuous_only",
+      "category": "intra_point",
+      "mean": 0.7894328785261937,
+      "median": 0.873986005783081,
+      "ci_low": 0.7726791450288147,
+      "ci_high": 0.8046027074062398,
+      "count": 560
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "continuous_only",
+      "category": "inter_point",
+      "mean": 0.5229705650089799,
+      "median": 0.509706974029541,
+      "ci_low": 0.5213801411468854,
+      "ci_high": 0.5246469191556159,
+      "count": 12160
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "continuous_only",
+      "category": "intra_minus_inter",
+      "mean": 0.26646231351721383,
+      "median": 0.36427903175354004,
+      "count": 560
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "valid_all",
+      "category": "intra_point",
+      "mean": 0.8389634995282381,
+      "median": 0.9397202730178833,
+      "ci_low": 0.8247150001141075,
+      "ci_high": 0.8534840207118755,
+      "count": 522
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "valid_all",
+      "category": "inter_point",
+      "mean": 0.5404501074971905,
+      "median": 0.5390793085098267,
+      "ci_low": 0.5390640091402006,
+      "ci_high": 0.5418239163502321,
+      "count": 11413
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "valid_all",
+      "category": "intra_minus_inter",
+      "mean": 0.29851339203104765,
+      "median": 0.40064096450805664,
+      "count": 522
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "valid_continuous_only",
+      "category": "intra_point",
+      "mean": 0.8078061188866452,
+      "median": 0.9222586452960968,
+      "ci_low": 0.7906592575242606,
+      "ci_high": 0.8240605800453482,
+      "count": 410
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "valid_continuous_only",
+      "category": "inter_point",
+      "mean": 0.525120380750651,
+      "median": 0.5212905406951904,
+      "ci_low": 0.5233139720702187,
+      "ci_high": 0.5267818689622572,
+      "count": 7093
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "valid_continuous_only",
+      "category": "intra_minus_inter",
+      "mean": 0.2826857381359942,
+      "median": 0.40096810460090637,
+      "count": 410
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:extrapolation",
+      "category": "intra_point",
+      "mean": 0.9580067683543477,
+      "median": 0.9620136022567749,
+      "ci_low": 0.9532430808459009,
+      "ci_high": 0.9623971063643694,
+      "count": 56
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:extrapolation",
+      "category": "inter_point",
+      "mean": 0.48670100327581167,
+      "median": 0.4868416041135788,
+      "ci_low": 0.48316162461414935,
+      "ci_high": 0.4902284873882309,
+      "count": 64
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "kind:extrapolation",
+      "category": "intra_minus_inter",
+      "mean": 0.47130576507853605,
+      "median": 0.4751719981431961,
+      "count": 56
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:interpolation",
+      "category": "intra_point",
+      "mean": 0.9473729048456464,
+      "median": 0.9596560597419739,
+      "ci_low": 0.9398435110758457,
+      "ci_high": 0.9542183298484556,
+      "count": 112
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:interpolation",
+      "category": "inter_point",
+      "mean": 0.5526327961900582,
+      "median": 0.5623645484447479,
+      "ci_low": 0.5458736060594673,
+      "ci_high": 0.5593032525134428,
+      "count": 384
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "kind:interpolation",
+      "category": "intra_minus_inter",
+      "mean": 0.3947401086555882,
+      "median": 0.39729151129722595,
+      "count": 112
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:random_gaussian_diag",
+      "category": "intra_point",
+      "mean": 0.7440267414564178,
+      "median": 0.6778931617736816,
+      "ci_low": 0.7196708139741704,
+      "ci_high": 0.7690775158371599,
+      "count": 168
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:random_gaussian_diag",
+      "category": "inter_point",
+      "mean": 0.5332660605820517,
+      "median": 0.5162926614284515,
+      "ci_low": 0.5287478820995117,
+      "ci_high": 0.5379681803154138,
+      "count": 960
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "kind:random_gaussian_diag",
+      "category": "intra_minus_inter",
+      "mean": 0.21076068087436606,
+      "median": 0.1616005003452301,
+      "count": 168
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:random_sphere",
+      "category": "intra_point",
+      "mean": 0.7023739957117608,
+      "median": 0.6611118912696838,
+      "ci_low": 0.6744697237986007,
+      "ci_high": 0.7304333788608866,
+      "count": 224
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:random_sphere",
+      "category": "inter_point",
+      "mean": 0.5460269936426941,
+      "median": 0.5042740106582642,
+      "ci_low": 0.5387712148683412,
+      "ci_high": 0.5535983250950396,
+      "count": 1792
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "kind:random_sphere",
+      "category": "intra_minus_inter",
+      "mean": 0.1563470020690667,
+      "median": 0.15683788061141968,
+      "count": 224
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:token",
+      "category": "intra_point",
+      "mean": 0.953021767948355,
+      "median": 0.9556468725204468,
+      "ci_low": 0.9493461612079825,
+      "ci_high": 0.9567202131663051,
+      "count": 112
+    },
+    {
+      "metric": "description_cosine",
+      "scope": "kind:token",
+      "category": "inter_point",
+      "mean": 0.6868852466965715,
+      "median": 0.6858858466148376,
+      "ci_low": 0.6799511282394329,
+      "ci_high": 0.6934701539925299,
+      "count": 384
+    },
+    {
+      "metric": "description_cosine_gap",
+      "scope": "kind:token",
+      "category": "intra_minus_inter",
+      "mean": 0.26613652125178355,
+      "median": 0.26976102590560913,
+      "count": 112
+    },
+    {
+      "metric": "text_length_characters",
+      "category": "trajectory",
+      "mean": 430.2633333333333,
+      "median": 526.0,
+      "count": 600
+    },
+    {
+      "metric": "malformed_output_rate",
+      "category": "trajectory",
+      "mean": 0.2733333333333333,
+      "median": 0.0,
+      "count": 600
+    },
+    {
+      "metric": "semantic_delta_cosine",
+      "category": "inter-direction",
+      "direction_id": "mixed",
+      "mean": 0.024800189487857432,
+      "median": 0.018987114541232586,
+      "ci_low": 0.018508329113917983,
+      "ci_high": 0.0312440930717206,
+      "count": 1216
+    },
+    {
+      "metric": "semantic_delta_cosine",
+      "category": "intra-direction",
+      "direction_id": "d000",
+      "mean": 0.12527364572994046,
+      "median": 0.06505870074033737,
+      "ci_low": 0.08652875043266892,
+      "ci_high": 0.16733169963699765,
+      "count": 102
+    },
+    {
+      "metric": "semantic_delta_cosine_gap",
+      "category": "intra_minus_inter",
+      "direction_id": "d000",
+      "mean": 0.10047345624208302,
+      "median": 0.046071586199104786,
+      "count": 102
+    },
+    {
+      "metric": "semantic_delta_cosine",
+      "category": "intra-direction",
+      "direction_id": "d001",
+      "mean": 0.1810229719155123,
+      "median": 0.12348628789186478,
+      "ci_low": 0.14631605375577542,
+      "ci_high": 0.21609394912920565,
+      "count": 135
+    },
+    {
+      "metric": "semantic_delta_cosine_gap",
+      "category": "intra_minus_inter",
+      "direction_id": "d001",
+      "mean": 0.1562227824276549,
+      "median": 0.10449917335063219,
+      "count": 135
+    },
+    {
+      "metric": "semantic_delta_cosine",
+      "category": "intra-direction",
+      "direction_id": "d002",
+      "mean": 0.016217142324894667,
+      "median": 0.019091155380010605,
+      "ci_low": -0.00917503241325418,
+      "ci_high": 0.03889961451431736,
+      "count": 75
+    },
+    {
+      "metric": "semantic_delta_cosine_gap",
+      "category": "intra_minus_inter",
+      "direction_id": "d002",
+      "mean": -0.008583047162962765,
+      "median": 0.00010404083877801895,
+      "count": 75
+    },
+    {
+      "metric": "semantic_delta_cosine",
+      "category": "intra-direction",
+      "direction_id": "d003",
+      "mean": 0.012074907230193256,
+      "median": 0.017658140510320663,
+      "ci_low": -0.010139929407504036,
+      "ci_high": 0.0335175871578676,
+      "count": 93
+    },
+    {
+      "metric": "semantic_delta_cosine_gap",
+      "category": "intra_minus_inter",
+      "direction_id": "d003",
+      "mean": -0.012725282257664176,
+      "median": -0.0013289740309119225,
+      "count": 93
+    },
+    {
+      "metric": "text_length_characters",
+      "category": "report",
+      "mean": 1295.909090909091,
+      "median": 1332.5,
+      "count": 44
+    },
+    {
+      "metric": "malformed_output_rate",
+      "category": "report",
+      "mean": 0.0,
+      "median": 0.0,
+      "count": 44
+    },
+    {
+      "metric": "report_full_cosine",
+      "category": "inter-direction",
+      "direction_id": "mixed",
+      "mean": 0.8646692417065303,
+      "median": 0.8685712516307831,
+      "count": 600
+    },
+    {
+      "metric": "report_full_cosine",
+      "category": "intra-direction",
+      "direction_id": "d000",
+      "mean": 0.8923159268167283,
+      "median": 0.8907855153083801,
+      "count": 45
+    },
+    {
+      "metric": "report_full_cosine",
+      "category": "intra-direction",
+      "direction_id": "d001",
+      "mean": 0.8956075575616624,
+      "median": 0.8957657814025879,
+      "count": 45
+    },
+    {
+      "metric": "report_full_cosine",
+      "category": "intra-direction",
+      "direction_id": "d002",
+      "mean": 0.8610230445861816,
+      "median": 0.8688011169433594,
+      "count": 45
+    },
+    {
+      "metric": "report_full_cosine",
+      "category": "intra-direction",
+      "direction_id": "d003",
+      "mean": 0.8477726777394613,
+      "median": 0.8487899303436279,
+      "count": 45
+    },
+    {
+      "metric": "report_transformation_cosine",
+      "category": "inter-direction",
+      "direction_id": "mixed",
+      "mean": 0.6959122535586357,
+      "median": 0.6831694543361664,
+      "count": 600
+    },
+    {
+      "metric": "report_transformation_cosine",
+      "category": "intra-direction",
+      "direction_id": "d000",
+      "mean": 0.6931457347340054,
+      "median": 0.6809931397438049,
+      "count": 45
+    },
+    {
+      "metric": "report_transformation_cosine",
+      "category": "intra-direction",
+      "direction_id": "d001",
+      "mean": 0.7131648898124695,
+      "median": 0.7104464769363403,
+      "count": 45
+    },
+    {
+      "metric": "report_transformation_cosine",
+      "category": "intra-direction",
+      "direction_id": "d002",
+      "mean": 0.71718334224489,
+      "median": 0.724675178527832,
+      "count": 45
+    },
+    {
+      "metric": "report_transformation_cosine",
+      "category": "intra-direction",
+      "direction_id": "d003",
+      "mean": 0.6673120194011264,
+      "median": 0.6531107425689697,
+      "count": 45
+    }
+  ]
+}

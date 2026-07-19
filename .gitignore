@@ -1,11 +1,11 @@
 .venv/
-__pycache__/
-*.py[cod]
 .pytest_cache/
 .ruff_cache/
+__pycache__/
+*.py[cod]
 .ipynb_checkpoints/
 
-# LaTeX build intermediates (compiled PDFs remain available)
+# LaTeX intermediates; keep the compiled paper PDF.
 *.aux
 *.bbl
 *.blg
@@ -16,7 +16,7 @@ __pycache__/
 *.synctex.gz
 *.toc
 
-# Local model caches and downloaded weights
+# Local model caches and downloaded weights.
 .cache/
 huggingface/
 checkpoints/
@@ -26,11 +26,21 @@ checkpoints/
 *.ckpt
 *.safetensors
 
-# Raw experiment artifacts can become large. Keep compact reports tracked.
+# Track only the curated, paper-facing experiment runs.
+runs/*
+!runs/README.md
+!runs/20260719T120956Z_pilot/
+!runs/20260719T120956Z_pilot/**
+!runs/20260719T120956Z_pilot/*.pt
+!runs/20260719T130852Z_scale_probe/
+!runs/20260719T130852Z_scale_probe/**
+!runs/20260719T130852Z_scale_probe/*.pt
+
+# Other generated experiment directories.
 outputs/
 artifacts/
 
-# Editor and OS noise
+# Editor and OS noise.
 .idea/
 .vscode/
 .DS_Store

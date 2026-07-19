@@ -1,0 +1,44 @@
+experiment:
+  name: smoke
+  output_root: runs
+  seed: 1729
+
+model:
+  name: Qwen/Qwen3-8B
+  dtype: bfloat16
+  device_map: auto
+  chat_template_kwargs:
+    enable_thinking: false
+  prompt: 'What is the meaning of the word "X"? Describe it precisely in one paragraph.'
+  placeholder_text: X
+  max_new_tokens: 48
+  temperature: 0.9
+  top_p: 0.95
+
+sampling:
+  point_counts:
+    random_sphere: 1
+    random_gaussian_diag: 1
+    interpolation: 0
+    extrapolation: 0
+    token: 0
+  norm_multipliers: [1.0]
+  lexical_pairs:
+    - [small, large]
+  random_directions: 0
+  alphas: [-0.5, 0.0, 0.5]
+
+stability:
+  generations_per_point: 2
+
+trajectories:
+  anchors: 2
+  generations_per_position: 2
+
+analysis:
+  encoder: BAAI/bge-m3
+  bootstrap_samples: 100
+
+reporting:
+  temperature: 0.2
+  max_new_tokens: 160

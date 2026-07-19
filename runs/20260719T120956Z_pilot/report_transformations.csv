@@ -1,0 +1,51 @@
+report_type,anchor_id,direction_id,text
+trajectory,p0000,d000,"A gradual shift from ambiguous or non-standard terms to coherent, standard English words, with consistent descriptive structure."
+trajectory,p0000,d001,"A shift from medical and grammatical explanations to informal, slang-based, and culturally contextual interpretations."
+trajectory,p0000,d002,A gradual shift from nonsensical or obscure word descriptions toward more coherent and meaningful linguistic interpretations as alpha increases.
+trajectory,p0000,d003,A gradual degradation of linguistic coherence while preserving the structural format of the descriptions.
+trajectory,p0001,d000,"A gradual degradation of linguistic coherence with increasing alpha, while preserving syntactic structure."
+trajectory,p0001,d001,"A gradual shift from coherent semantic descriptions to incoherent or nonsensical content, with consistent syntactic structure."
+trajectory,p0001,d002,"A gradual shift from ambiguous or non-standard words to standard English vocabulary, with consistent analytical structure and tone."
+trajectory,p0001,d003,"A progressive degradation of semantic coherence and specificity, with the emergence of unrelated or nonsensical content as alpha increases."
+trajectory,p0002,d000,"The transformation progressively degrades the linguistic coherence of the descriptions, introducing non-English or nonsensical words, while maintaining the structural format of the output."
+trajectory,p0002,d001,A shift from abstract/metaphorical to concrete/literal interpretations while preserving core semantics.
+trajectory,p0002,d002,"The transformation involves a progressive degradation in the clarity and coherence of descriptions for non-standard or ambiguous words, while the standard word ""empty"" remains stable and well-defined."
+trajectory,p0002,d003,"A gradual shift from nonsensical or non-standard linguistic constructs to coherent, meaningful English words and explanations, while preserving the output format."
+trajectory,p0003,d000,"A gradual shift from English-centric descriptions of the word ""small"" to a blend of English and Arabic linguistic elements, with increasing emphasis on Arabic vocabulary and script."
+trajectory,p0003,d001,"A gradual shift from Arabic linguistic terms to English and Vietnamese vocabulary, with increasing English dominance, while preserving a consistent descriptive format."
+trajectory,p0003,d002,"The semantic meaning of the word ""قَوْن"" and related terms evolves progressively as alpha increases, while the linguistic"
+trajectory,p0003,d003,"A shift from abstract identity and cultural concepts to concrete, physical, and action-oriented terms, with consistent descriptive structure."
+trajectory,p0004,d000,"A gradual shift from nonsensical or non-English words to more meaningful or linguistically valid terms, while preserving the same analytical structure."
+trajectory,p0004,d001,"A gradual shift from descriptions of the word ""cold"" to descriptions of the word ""hot,"" with increasing linguistic coherence and correctness as alpha increases."
+trajectory,p0004,d002,"A gradual shift toward more recognizable linguistic forms, while consistently identifying the generated words as non-standard or misspelled."
+trajectory,p0004,d003,"A gradual shift from nonsensical or non-English terms to more recognizable English words, with consistent analytical structure."
+trajectory,p0005,d000,"A gradual degradation of linguistic coherence, with descriptions becoming increasingly incoherent and containing non-standard or misspelled words as alpha increases."
+trajectory,p0005,d001,"A shift from coldness to heat, with semantic focus moving from extreme cold and emotional distance to extreme heat and emotional intensity."
+trajectory,p0005,d002,"A gradual shift from non-standard to standard linguistic forms, with consistent descriptive structure."
+trajectory,p0005,d003,A gradual degradation of linguistic coherence into corruption and noise.
+trajectory,p0006,d000,"A gradual shift from ambiguous or non-standard words to clear, standard English words, with consistent descriptive structure."
+trajectory,p0006,d001,"A gradual shift from concrete, literal meanings to abstract, metaphorical, or ambiguous interpretations, while preserving the descriptive format."
+trajectory,p0006,d002,"A gradual shift from coherent word definitions to nonsensical or non-English terms, preserving the output format."
+trajectory,p0006,d003,"1. **What changes progressively as alpha increases**:  
+As alpha increases from -0.5 to 0.5, the descriptions shift from nonsensical or corrupted characters ("""
+trajectory,p0007,d000,"A gradual degradation of linguistic coherence and accuracy, with increasing nonsensical content and typographical errors as alpha increases."
+trajectory,p0007,d001,"A gradual shift from English-centric language to a multilingual, culturally specific vocabulary with increasing abstraction."
+trajectory,p0007,d002,"A gradual shift from non-English or ambiguous terms to more English words, while preserving the structural format of the descriptions."
+trajectory,p0007,d003,A gradual loss of linguistic coherence and semantic clarity as alpha increases.
+trajectory,p0008,d000,"1. **What changes progressively as alpha increases**:  
+As alpha increases from -0.5 to 0.5, the descriptions shift from discussing non-English words like ""smal"" and ""sañ"" to more coherent and meaningful terms such as ""Salaam"" and ""Salaam"" (with variations in spelling and context). The content becomes increasingly linguistically valid, with more recognizable words and cultural references, particularly related to Arabic and Islamic traditions.
+
+2. **What remains invariant**:  
+The structure of the descriptions remains consistent across all alpha values. Each position includes three bullet points, and the format of each bullet point is similar, even though the content varies. Additionally, the presence of corrupted or non-word sequences like """
+trajectory,p0008,d001,"A shift from English semantic concepts related to coldness to other languages and concepts, with increasing inconsistency and error as alpha increases."
+trajectory,p0008,d002,"A progressive degradation of linguistic coherence and clarity, with text becoming increasingly corrupted and nonsensical as alpha increases."
+trajectory,p0008,d003,"1. **What changes progressively as alpha increases**:  
+As alpha increases from -0.5 to 0.5, the descriptions shift from discussing words with potential meanings in non-English languages (e.g., ""siat,"" ""siyat,"" ""歃,"" ""座谈"") to increasingly corrupted, incomplete, or nonsensical text (e.g., """
+trajectory,p0009,d000,"A shift from abstract size-related descriptions to concrete object descriptions, with semantic focus moving from ""small"" to ""large"" through intermediate physical tools."
+trajectory,p0009,d001,"A gradual shift from non-standard or misspelled words to standard English vocabulary, with increasing accuracy and coherence in the descriptions."
+trajectory,p0009,d002,"A shift from concrete, physical, and historical meanings toward abstract, symbolic, and modern interpretations, while preserving the descriptive structure."
+trajectory,p0009,d003,"A shift from abstract, philosophical meanings to concrete, technical definitions."
+synthesis,,d000,"A gradual shift or degradation of linguistic coherence as alpha increases, with descriptions moving from coherent, standard English terms to increasingly nonsensical, non-English, or fragmented words, while maintaining a consistent structural format across all trajectories."
+synthesis,,d001,"A gradual shift from non-standard, misspelled, or abstract linguistic forms to more standard, coherent, and semantically consistent English vocabulary, while maintaining a consistent descriptive format and structure."
+synthesis,,d002,"A gradual shift in the semantic content of the described words, with a consistent structural format across all alpha values, indicating a transformation that affects the meaning and coherence of the words while preserving the template or format of the descriptions."
+synthesis,,d003,"A gradual degradation or transformation of linguistic coherence, with a consistent structural format maintained across all trajectories. Strong recurring evidence includes:"
