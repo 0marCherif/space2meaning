@@ -13,9 +13,14 @@ Every directory is self-contained:
 - `config.yaml` and `metadata.json` record parameters, software, hardware, and
   model/tokenizer details.
 - `*_generations.jsonl` and `reports.jsonl` are the primary generated data.
+- `layer_patchscope_generations.jsonl` records token, condition, scale mode,
+  explicit residual-stream boundary, norms, repetition, seed, and definition
+  for every layerwise intervention.
 - `points.pt`, `directions.pt`, and `geometry.pt` store the actual intervention
   vectors and embedding statistics.
 - `*_embeddings.npy` and pairwise CSV files are derived analysis artifacts.
+- `layer_patchscope_agreement_matrix.csv` and the layer figures summarize
+  cross-layer definition agreement and token retrieval.
 - `metrics.csv` and `analysis_summary.json` contain aggregate results.
 
 The complete curated data is approximately 9.2 MB. No file approaches GitHub's

@@ -1,9 +1,20 @@
 .venv/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+coverage.xml
 .ipynb_checkpoints/
+
+# Secrets and local env files.
+.env
+.env.*
 
 # LaTeX intermediates; keep the compiled paper PDF.
 *.aux
@@ -16,7 +27,7 @@ __pycache__/
 *.synctex.gz
 *.toc
 
-# Local model caches and downloaded weights.
+# Local model caches, downloaded weights, and generated tensors.
 .cache/
 huggingface/
 checkpoints/
@@ -25,16 +36,20 @@ checkpoints/
 *.pth
 *.ckpt
 *.safetensors
+*.npy
 
 # Track only the curated, paper-facing experiment runs.
+# Local smoke / layer-points directories and pipeline logs stay out.
 runs/*
 !runs/README.md
 !runs/20260719T120956Z_pilot/
 !runs/20260719T120956Z_pilot/**
 !runs/20260719T120956Z_pilot/*.pt
+!runs/20260719T120956Z_pilot/*.npy
 !runs/20260719T130852Z_scale_probe/
 !runs/20260719T130852Z_scale_probe/**
 !runs/20260719T130852Z_scale_probe/*.pt
+!runs/20260719T130852Z_scale_probe/*.npy
 
 # Other generated experiment directories.
 outputs/

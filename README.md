@@ -29,6 +29,9 @@ lookup embedding does not define a clean single-space intervention.
 - `inspect`: inspect tokenization and embedding geometry.
 - `stability`: generate repeated descriptions for fixed continuous points.
 - `trajectories`: generate descriptions along parallel trajectories.
+- `layer-patchscope`: compare definitions produced by token interventions at
+  explicit residual-stream depths.
+- `layer-points`: sweep sampled continuous points across residual-stream depths.
 - `analyze`: compute semantic stability and trajectory metrics.
 - `report`: ask the subject model to describe each trajectory.
 - `all`: run the complete pipeline in dependency order.
