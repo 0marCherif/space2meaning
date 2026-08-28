@@ -1,0 +1,54 @@
+experiment:
+  name: trajectory_prompt_city
+  output_root: runs
+  seed: 1729
+
+model:
+  name: Qwen/Qwen3-8B
+  dtype: bfloat16
+  device_map: auto
+  chat_template_kwargs:
+    enable_thinking: false
+  prompt: 'What city is X? Describe it precisely in one paragraph.'
+  placeholder_text: X
+  max_new_tokens: 120
+  temperature: 0.9
+  top_p: 0.95
+
+sampling:
+  point_counts:
+    random_sphere: 8
+    random_gaussian_diag: 6
+    interpolation: 4
+    extrapolation: 2
+    token: 4
+  norm_multipliers: [1.0]
+  lexical_pairs:
+    - [small, large]
+    - [cold, hot]
+  random_directions: 1
+  alphas: [-0.5, -0.25, 0.0, 0.25, 0.5]
+
+stability:
+  generations_per_point: 8
+
+trajectories:
+  anchors: 10
+  generations_per_position: 3
+
+layer_patchscope:
+  tokens: [small, large, cold, hot]
+  source_prompt_template: 'Consider the word "{token}" in isolation and attend to its meaning.'
+  conditions: [raw_embedding, matched_contextual]
+  scale_modes: [raw, match_target_norm]
+  include_embedding: true
+  layers: all
+  generations_per_cell: 3
+
+analysis:
+  encoder: BAAI/bge-m3
+  bootstrap_samples: 2000
+
+reporting:
+  temperature: 0.2
+  max_new_tokens: 320
