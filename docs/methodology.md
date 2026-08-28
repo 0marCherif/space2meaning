@@ -62,6 +62,51 @@ not the numerical vectors. It reports:
 Report embeddings are compared within and across directions. A final synthesis
 uses all per-anchor reports for one direction.
 
+## Layerwise token Patchscope
+
+The layerwise experiment asks whether a real token receives the same definition
+when its representation is patched at different depths. Boundaries are named
+explicitly:
+
+- `embedding` is the embedding lookup output, `h_0`;
+- `pre_block_k` is the unnormalized residual stream immediately before decoder
+  block `k`, also denoted `h_k`.
+
+Only the placeholder position in the target definition prompt is replaced, and
+only during the initial full-prompt prefill. Autoregressive decode steps are not
+patched.
+
+Two conditions distinguish the original question from a distribution-matched
+Patchscope control:
+
+1. `raw_embedding` inserts the same vocabulary embedding unchanged at every
+   boundary. This directly tests cross-layer decodability, but a lookup
+   embedding is out of distribution in later residual streams.
+2. `matched_contextual` extracts the token state at `pre_block_k` from a source
+   prompt and inserts it at `pre_block_k` in the definition prompt. Source and
+   target depth now match, although the result can depend on source context.
+
+The primary scale mode is `raw`. The diagnostic `match_target_norm` rescales the
+source vector to the norm of the target placeholder state at that boundary.
+Both are reported separately; norm matching is never applied silently.
+
+Definitions are encoded and averaged over repetitions within each
+token/condition/boundary cell. Analysis compares same-token cross-layer cosine
+similarity with a different-token baseline and reports the gap. Cross-layer
+nearest-neighbor retrieval tests whether token identity survives, rather than
+only generic definition style. Confidence intervals bootstrap over tokens.
+
+### Random continuous points across layers
+
+The `layer-points` experiment applies the literal raw-vector intervention to
+off-vocabulary points. It samples equal numbers of calibrated random-sphere and
+diagonal-Gaussian vectors, then injects each unchanged vector at `embedding` and
+every `pre_block_k` boundary. Because these points have no native source token,
+there is no matched-contextual condition. Deterministic decoding removes
+sampling noise so that one generation per point and boundary measures
+cross-layer decodability directly. Analysis compares same-point definitions
+against different-point baselines and retrieves point identity across layers.
+
 ## Interpretation limits
 
 Repeated descriptions demonstrate behavioral stability under this decoding
@@ -69,3 +114,9 @@ procedure. They do not by themselves establish that a generated explanation is
 a causally faithful account of the model's internal computation. Likewise, the
 experiments sample finite regions and do not prove that every vector has a
 meaning.
+
+Layerwise agreement is evidence that the target prompt can decode related
+behavior from an intervention, not that a layer contains a context-free
+dictionary definition. Raw-embedding failures may reflect activation
+distribution shift, while contextual-patching failures may reflect source
+prompt dependence or information genuinely changing across depth.

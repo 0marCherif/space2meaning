@@ -11,6 +11,8 @@ import transformers
 
 from .analysis import run_analysis
 from .io import create_run_dir, load_config, save_json, set_seed
+from .layer_patchscope import run_layer_patchscope
+from .layer_points import run_layer_points
 from .model import InjectedLanguageModel
 from .reporting import run_reporting
 from .sampling import prepare_vectors
@@ -88,6 +90,20 @@ def command_trajectories(args: argparse.Namespace) -> None:
     _release(subject)
 
 
+def command_layer_patchscope(args: argparse.Namespace) -> None:
+    config, run_dir, subject = _initialize(args.config)
+    count = run_layer_patchscope(subject, config, run_dir)
+    print(f"Generated {count} layer-patchscope descriptions.")
+    _release(subject)
+
+
+def command_layer_points(args: argparse.Namespace) -> None:
+    config, run_dir, subject = _initialize(args.config)
+    count = run_layer_points(subject, config, run_dir)
+    print(f"Generated {count} layer-point descriptions.")
+    _release(subject)
+
+
 def command_report(args: argparse.Namespace) -> None:
     run_dir = Path(args.run_dir)
     config = load_config(run_dir / "config.yaml")
@@ -108,10 +124,14 @@ def command_all(args: argparse.Namespace) -> None:
     config, run_dir, subject = _initialize(args.config)
     stability_count = run_stability(subject, config, run_dir)
     trajectory_count = run_trajectories(subject, config, run_dir)
+    layer_count = run_layer_patchscope(subject, config, run_dir)
+    layer_point_count = run_layer_points(subject, config, run_dir)
     report_count = run_reporting(subject, config, run_dir)
     print(
         f"Generated {stability_count} stability descriptions, "
-        f"{trajectory_count} trajectory descriptions, and {report_count} reports."
+        f"{trajectory_count} trajectory descriptions, "
+        f"{layer_count} layer-patchscope descriptions, and {report_count} reports."
+        f" Generated {layer_point_count} layer-point descriptions."
     )
     _release(subject)
     summary = run_analysis(config, run_dir)
@@ -126,6 +146,8 @@ def build_parser() -> argparse.ArgumentParser:
         ("inspect", command_inspect),
         ("stability", command_stability),
         ("trajectories", command_trajectories),
+        ("layer-patchscope", command_layer_patchscope),
+        ("layer-points", command_layer_points),
         ("all", command_all),
     ):
         child = subparsers.add_parser(command)

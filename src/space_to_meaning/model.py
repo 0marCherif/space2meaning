@@ -30,7 +30,12 @@ class InjectedLanguageModel:
         self.config = config
         dtype = DTYPES[config.get("dtype", "bfloat16")]
         self.tokenizer = AutoTokenizer.from_pretrained(config["name"])
-        self.model = AutoModelForCausalLM.from_pretrained(
+        model_class: Any = AutoModelForCausalLM
+        if config["name"].startswith("google/gemma-3-"):
+            from transformers import Gemma3ForCausalLM
+
+            model_class = Gemma3ForCausalLM
+        self.model = model_class.from_pretrained(
             config["name"],
             dtype=dtype,
             device_map=config.get("device_map", "auto"),
@@ -62,6 +67,16 @@ class InjectedLanguageModel:
     @property
     def input_device(self) -> torch.device:
         return self.embedding_weight.device
+
+    @property
+    def decoder_layers(self) -> torch.nn.ModuleList:
+        base_model = getattr(self.model, "model", None)
+        layers = getattr(base_model, "layers", None)
+        if layers is None:
+            raise RuntimeError(
+                "Layer patching requires a model with decoder blocks at model.layers."
+            )
+        return layers
 
     def _render_user_prompt(self, text: str) -> str:
         messages = [{"role": "user", "content": text}]
@@ -155,13 +170,61 @@ class InjectedLanguageModel:
         finally:
             handle.remove()
 
-    @torch.inference_mode()
-    def describe(self, vector: torch.Tensor, seed: int, **overrides: Any) -> str:
-        config = {**self.config, **overrides}
-        input_ids = self.prompt.input_ids.to(self.input_device)
-        attention_mask = self.prompt.attention_mask.to(self.input_device)
-        set_seed(seed)
-        generation_args = {
+    @contextmanager
+    def _residual_injection(
+        self,
+        vector: torch.Tensor,
+        layer_index: int,
+    ) -> Iterator[None]:
+        layers = self.decoder_layers
+        if not 0 <= layer_index < len(layers):
+            raise ValueError(
+                f"Layer index {layer_index} is outside [0, {len(layers) - 1}]."
+            )
+        position = self.prompt.placeholder_position
+        expected_sequence_length = self.prompt.input_ids.shape[1]
+        state = {"injected": False}
+
+        def hook(
+            _module: torch.nn.Module,
+            inputs: tuple[torch.Tensor, ...],
+        ) -> tuple[torch.Tensor, ...]:
+            if state["injected"]:
+                return inputs
+            if not inputs or not isinstance(inputs[0], torch.Tensor):
+                raise RuntimeError("Decoder block did not receive hidden states.")
+            hidden_states = inputs[0]
+            if (
+                hidden_states.ndim != 3
+                or hidden_states.shape[1] != expected_sequence_length
+            ):
+                raise RuntimeError(
+                    "The first decoder call did not contain the complete prompt; "
+                    "safe layer injection cannot be guaranteed."
+                )
+            replacement = vector.to(
+                device=hidden_states.device, dtype=hidden_states.dtype
+            )
+            if replacement.shape != (hidden_states.shape[-1],):
+                raise ValueError(
+                    f"Expected vector shape {(hidden_states.shape[-1],)}, "
+                    f"got {replacement.shape}."
+                )
+            patched = hidden_states.clone()
+            patched[:, position, :] = replacement
+            state["injected"] = True
+            return (patched, *inputs[1:])
+
+        handle = layers[layer_index].register_forward_pre_hook(hook)
+        try:
+            yield
+            if not state["injected"]:
+                raise RuntimeError("Residual-stream hook was never invoked.")
+        finally:
+            handle.remove()
+
+    def _generation_args(self, config: dict[str, Any]) -> dict[str, Any]:
+        return {
             "max_new_tokens": int(config.get("max_new_tokens", 160)),
             "do_sample": float(config.get("temperature", 0.0)) > 0,
             "temperature": float(config.get("temperature", 0.9)),
@@ -169,6 +232,14 @@ class InjectedLanguageModel:
             "pad_token_id": self.tokenizer.pad_token_id
             or self.tokenizer.eos_token_id,
         }
+
+    @torch.inference_mode()
+    def describe(self, vector: torch.Tensor, seed: int, **overrides: Any) -> str:
+        config = {**self.config, **overrides}
+        input_ids = self.prompt.input_ids.to(self.input_device)
+        attention_mask = self.prompt.attention_mask.to(self.input_device)
+        set_seed(seed)
+        generation_args = self._generation_args(config)
         with self._embedding_injection(vector):
             output = self.model.generate(
                 input_ids=input_ids,
@@ -177,6 +248,89 @@ class InjectedLanguageModel:
             )
         new_tokens = output[0, input_ids.shape[1] :]
         return self.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+
+    @torch.inference_mode()
+    def describe_at_layer(
+        self,
+        vector: torch.Tensor,
+        layer_index: int,
+        seed: int,
+        **overrides: Any,
+    ) -> str:
+        config = {**self.config, **overrides}
+        input_ids = self.prompt.input_ids.to(self.input_device)
+        attention_mask = self.prompt.attention_mask.to(self.input_device)
+        set_seed(seed)
+        with self._residual_injection(vector, layer_index):
+            output = self.model.generate(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                **self._generation_args(config),
+            )
+        new_tokens = output[0, input_ids.shape[1] :]
+        return self.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+
+    @torch.inference_mode()
+    def capture_token_states(
+        self,
+        prompt_text: str,
+        token_text: str,
+    ) -> dict[str, torch.Tensor]:
+        prepared = self._prepare_prompt(prompt_text, token_text)
+        states: dict[str, torch.Tensor] = {}
+        handles: list[Any] = []
+        expected_length = prepared.input_ids.shape[1]
+        position = prepared.placeholder_position
+
+        def embedding_hook(
+            _module: torch.nn.Module,
+            _inputs: tuple[torch.Tensor, ...],
+            output: torch.Tensor,
+        ) -> None:
+            if output.ndim != 3 or output.shape[1] != expected_length:
+                raise RuntimeError("Unexpected embedding output while capturing states.")
+            states["embedding"] = output[0, position].detach().float().cpu()
+
+        handles.append(
+            self.model.get_input_embeddings().register_forward_hook(embedding_hook)
+        )
+        for layer_index, layer in enumerate(self.decoder_layers):
+            def pre_hook(
+                _module: torch.nn.Module,
+                inputs: tuple[torch.Tensor, ...],
+                *,
+                index: int = layer_index,
+            ) -> None:
+                hidden_states = inputs[0]
+                if hidden_states.ndim != 3 or hidden_states.shape[1] != expected_length:
+                    raise RuntimeError(
+                        "Unexpected decoder input while capturing token states."
+                    )
+                states[f"pre_block_{index}"] = (
+                    hidden_states[0, position].detach().float().cpu()
+                )
+
+            handles.append(layer.register_forward_pre_hook(pre_hook))
+        try:
+            self.model(
+                input_ids=prepared.input_ids.to(self.input_device),
+                attention_mask=prepared.attention_mask.to(self.input_device),
+                use_cache=False,
+            )
+        finally:
+            for handle in handles:
+                handle.remove()
+        expected = len(self.decoder_layers) + 1
+        if len(states) != expected:
+            raise RuntimeError(f"Captured {len(states)} states; expected {expected}.")
+        return states
+
+    def token_embedding(self, text: str) -> torch.Tensor:
+        token_id = self.token_id(text)
+        return self.embedding_weight[token_id].detach().float().cpu()
+
+    def token_id_in_prompt(self, prompt_text: str, token_text: str) -> int:
+        return self._prepare_prompt(prompt_text, token_text).placeholder_token_id
 
     @torch.inference_mode()
     def generate_text(
@@ -277,4 +431,6 @@ class InjectedLanguageModel:
             "placeholder_token": self.prompt.placeholder_token,
             "rendered_prompt": self.prompt.rendered,
             "has_per_layer_embeddings": self.has_per_layer_embeddings,
+            "decoder_layer_count": len(self.decoder_layers),
+            "layer_patch_boundary": "pre_block residual stream",
         }

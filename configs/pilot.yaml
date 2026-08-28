@@ -36,6 +36,15 @@ trajectories:
   anchors: 10
   generations_per_position: 3
 
+layer_patchscope:
+  tokens: [small, large, cold, hot]
+  source_prompt_template: 'Consider the word "{token}" in isolation and attend to its meaning.'
+  conditions: [raw_embedding, matched_contextual]
+  scale_modes: [raw, match_target_norm]
+  include_embedding: true
+  layers: all
+  generations_per_cell: 3
+
 analysis:
   encoder: BAAI/bge-m3
   bootstrap_samples: 2000

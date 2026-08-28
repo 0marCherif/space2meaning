@@ -13,8 +13,8 @@
 \usepackage{amssymb}
 \usepackage{url}
 
-\title{Space-to-Meaning: Verbalizing Points and Directions\\
-in Language Model Input Embedding Spaces}
+\title{Space-to-Meaning: Testing Natural-Language Decodability\\
+of Points and Directions in Language Model Embedding Space}
 
 \author{Anonymous ACL submission}
 
@@ -22,54 +22,65 @@ in Language Model Input Embedding Spaces}
 \maketitle
 
 \begin{abstract}
-Can a language model describe an arbitrary point in its own input embedding
-space, and can repeated descriptions reveal the meaning of a vector direction?
-We replace one placeholder token immediately after embedding lookup in
-Qwen3-8B, leaving all weights frozen, and ask the model for a natural-language
-definition.  We first test whether repeated stochastic descriptions of fixed
-continuous points are point-specific.  Across 20 off-vocabulary points and four
-token controls, valid continuous-point descriptions have mean within-point
-semantic similarity 0.808 versus 0.525 between points.  We then move ten
-anchors along four parallel directions and compare semantic differences between
-adjacent textual descriptions.  Two lexical offsets produce positive
-within-direction coherence gaps (0.100 and 0.156), while their mean and a
-norm-matched random direction do not.  A scale probe further shows that
-description stability is non-monotonic in vector norm.  These results support a
-limited \emph{space-to-meaning} interface: some arbitrary points elicit
-repeatable descriptions, and some directions induce shared textual changes,
-but neither property is universal.  We release the intervention code, all
-generations, vectors, and analysis artifacts.
+Language models transform continuous vectors into text, but it is unclear when
+their own generation process can serve as a reliable decoder of those vectors.
+We study this question in the input embedding space of frozen Qwen3-8B.  A
+single placeholder representation is replaced by a chosen vector, and the
+model is asked to define it.  We evaluate two claims separately: whether a
+fixed point yields a repeatable, point-specific description, and whether a
+shared displacement yields a consistent semantic change across parallel
+trajectories.  Across 20 off-vocabulary points, valid descriptions have mean
+within-point similarity 0.808, compared with 0.525 between points.  Across ten
+anchors, two lexical offsets yield positive cross-anchor semantic-delta gaps
+of 0.100 and 0.156; their arithmetic mean and a norm-matched random direction
+do not.  A scale probe further shows that stability is non-monotonic in vector
+norm.  We also evaluate a layerwise continuous-point protocol that tests
+injecting the same continuous point at every residual-stream depth.  Over 100
+random points and 3,700 deterministic definitions, point identity is perfectly
+preserved at the first-block boundary but the same-point cosine advantage
+collapses to approximately zero from the next boundary onward.  The results
+establish a limited, falsifiable \emph{space-to-meaning} interface: some points
+and directions are textually decodable at input, but input-space meaning does
+not transfer unchanged across network depth.
 \end{abstract}
 
 \section{Introduction}
 
-Language models operate on continuous vectors but communicate in text.  This
-creates an appealing interpretability opportunity: instead of projecting a
-representation onto a few vocabulary items or assigning it one feature label,
-one may place the vector into a suitable prompt and let the model explain it in
-natural language.  SelfIE and Patchscopes show that language models can
-verbalize hidden representations through activation patching
-\citep{chen2024selfie,ghandeharioun2024patchscopes}.  InSPEcT applies a related
-idea to learned continuous prompts \citep{ramati2025inspect}.  We investigate a
-different object: the geometry of a model's \emph{input embedding space} itself.
+The interface of a language model is discrete text, while its computation is
+carried by continuous representations.  This mismatch motivates a simple
+interpretability strategy: place a representation into a prompt and ask the
+model to verbalize it.  The resulting text is attractive because it is rich,
+cheap to inspect, and produced without training a probe.  It is also easy to
+overinterpret.  A fluent definition may reflect the target prompt or the
+model's language prior rather than information specific to the patched vector.
 
-Our motivating question is not only ``what does this point mean?'' but ``what
-does this displacement mean?''  Given starting points
-$p_1,\ldots,p_n$ and one direction $d$, we query the model at parallel
-trajectories $p_i+\alpha d$.  If descriptions change in similar ways across
-anchors, then $d$ has an empirically recoverable, natural-language
-interpretation over that region.  This shifts attention from decoding one
-activation to comparing transformations across many contexts.
+We therefore frame representation verbalization as an empirical discrimination
+problem.  For a fixed point, repeated descriptions should be more similar to
+one another than to descriptions of other points.  For a direction, the
+semantic change induced by moving along that direction should agree across
+multiple starting points.  These comparisons make failure observable: a
+method that produces polished but interchangeable prose will not separate the
+within-object and between-object distributions.
 
-Two basic conditions must hold before such an interpretation is credible.
-First, a fixed off-vocabulary point should produce descriptions more similar to
-one another than to descriptions of other points despite stochastic decoding.
-Second, a shared vector displacement should induce semantic changes that agree
-across anchors more than changes induced by other directions.  Both conditions
-can fail: random points may be out of distribution, generations may collapse to
-generic prose, and a direction may only have local or nonlinear effects.
+Our primary object is the input embedding space of a frozen instruction-tuned
+model.  We replace one placeholder immediately after lookup and ask the model
+for a definition.  We test continuous points constructed from several
+geometric families, then evaluate vector directions by querying parallel
+trajectories $p_i+\alpha d$.  Finally, we extend the intervention to named
+residual-stream boundaries and ask whether the \emph{same arbitrary input
+point} remains decodable when inserted at every depth.
 
-We make four contributions:
+The paper addresses three research questions:
+\begin{enumerate}
+  \item Do arbitrary continuous input points yield repeatable,
+        point-specific natural-language descriptions?
+  \item Does one embedding-space displacement induce a consistent textual
+        transformation across different anchors?
+  \item Does the textual identity of an arbitrary input-space point survive
+        when that unchanged vector is injected at later network depths?
+\end{enumerate}
+
+We make five contributions:
 \begin{itemize}
   \item We implement and exactly validate direct input-embedding substitution
         for a one-token slot, with an architectural check against models that
@@ -78,53 +89,57 @@ We make four contributions:
         stability over token, interpolation, extrapolation, and random points.
   \item We evaluate directions through semantic differences along ten parallel
         trajectories, with lexical and random controls.
-  \item We release a reproducible pilot containing 282 stability generations,
+  \item We evaluate 100 random continuous points at all 37 input and pre-block
+        boundaries, showing that input-level decodability does not transfer
+        unchanged beyond the first block boundary.
+  \item We release a reproducible pilot containing 192 stability generations,
         600 trajectory generations, 44 model-written reports, the injected
-        vectors, derived embeddings, pairwise metrics, and configuration and
-        environment metadata.
+        vectors, and a 3,700-generation layerwise sweep with derived embeddings,
+        pairwise metrics, figures, and environment metadata.
 \end{itemize}
 
-The result is deliberately narrower than a claim that embedding space has a
-global natural-language coordinate system.  It is evidence that point and
-direction verbalization can be measured, and that success depends strongly on
-point family, direction, and scale.
+Our claims are deliberately narrower than the existence of a global semantic
+coordinate system.  We measure \emph{prompt-conditioned textual decodability},
+not privileged access to the model's internal reasoning.  The distinction is
+central: repeatability is necessary for a useful verbalization interface, but
+it does not by itself establish causal or mechanistic faithfulness.
 
 \section{Related Work}
 
-\paragraph{Verbalizing internal representations.}
-SelfIE asks a model to interpret its own hidden embeddings and uses the resulting
-text for inspection and control \citep{chen2024selfie}.  Patchscopes generalizes
-representation inspection by patching source representations into target
-prompts and layers \citep{ghandeharioun2024patchscopes}.  InSPEcT specializes a
-Patchscope to describe learned soft prompts, showing that textual descriptions
-can expose task and bias information \citep{ramati2025inspect}.  Self-explaining
-SAE features similarly patch decoder directions into prompts and emphasize that
-scale is central to explanation quality \citep{kharlapenko2024sae}.  Our
-mechanism is closest to these methods, but our object of study is different:
-we intervene at the initial lookup and evaluate a direction from changes across
-parallel trajectories rather than interpreting one hidden activation or feature.
-
-\paragraph{Embedding-to-text interfaces.}
-Vec2Text reconstructs source text from fixed text-encoder embeddings through
-iterative generation \citep{morris2023vec2text}.  The Embedding Language Model
-uses learned adapters to translate external domain embeddings into an LLM's
-token space and generate narratives \citep{tennenholtz2024elm}.  In contrast,
-our vectors already inhabit the subject model's input space, and we train no
-decoder or adapter.  The model is used as both the system under intervention
-and the verbalizer.
-
-\paragraph{Directions and representation engineering.}
-Vector offsets have long been used to expose regularities in distributed word
-representations \citep{mikolov2013distributed}.  Representation engineering
-identifies and manipulates high-level directions in model activations
-\citep{zou2023representation}.  Such work typically begins with a known
-attribute, behavioral contrast, or learned probe.  We instead ask whether the
-meaning of a supplied direction can be inferred from repeated model-generated
-descriptions, without training a direction classifier.  Our lexical offsets are
-controls, not a direction-discovery method.
+% TODO: expand this section before submission.  Organize the final review
+% around (i) representation verbalization and Patchscopes, (ii) inversion and
+% embedding-to-text interfaces, and (iii) semantic directions and
+% representation engineering.  The relevant bibliography entries are already
+% present in references.bib.
+\paragraph{Positioning placeholder.}
+The final version will position this work relative to representation
+verbalization and Patchscopes
+\citep{chen2024selfie,ghandeharioun2024patchscopes,ramati2025inspect},
+embedding-to-text inversion \citep{morris2023vec2text,tennenholtz2024elm}, and
+semantic directions in distributed representations
+\citep{mikolov2013distributed,zou2023representation}.  Our distinguishing
+focus is not a single successful explanation, but controlled within-object and
+between-object tests for points, transformations, and layerwise interventions.
 
 \section{Method}
 \label{sec:method}
+
+\subsection{Problem formulation}
+
+Let $M_\theta$ be a frozen causal language model of width $d$, and let $T$ be a
+target prompt containing a unique one-token placeholder at position $k$.  An
+intervention operator $\mathcal{I}(T,v,\ell)$ replaces the placeholder state by
+$v\in\mathbb{R}^d$ at boundary $\ell$.  Generation with random seed $s$
+defines a stochastic verbalization:
+\begin{equation}
+  D_\theta(v,\ell,s)
+  \sim P_\theta\!\left(\,\cdot\mid\mathcal{I}(T,v,\ell)\right).
+\end{equation}
+The default boundary $\ell=0$ is the output of the token embedding lookup.
+Later boundaries are defined explicitly below.  We do not assume that
+$D_\theta$ is a faithful inverse of model computation.  Instead, we ask whether
+its outputs retain enough intervention-specific information to distinguish
+repeated queries of the same object from suitable controls.
 
 \subsection{Direct input-embedding intervention}
 
@@ -157,6 +172,59 @@ those from the ordinary prompt containing that word.  For our run, the maximum
 and mean absolute differences are both 0.0.  We also reject architectures
 declaring per-layer embeddings: re-injecting discrete token identity at later
 layers would confound an intervention intended to vary only the initial point.
+
+\subsection{Layerwise continuous-point intervention}
+\label{sec:layer-method}
+
+For a decoder with blocks $B_0,\ldots,B_{L-1}$, write $h^{(0)}$ for the
+embedding output and
+\begin{equation}
+  h^{(\ell+1)}=B_\ell(h^{(\ell)}).
+\end{equation}
+We call the input to block $\ell$ \texttt{pre\_block\_$\ell$}.  A layerwise
+intervention replaces only the target position:
+\begin{equation}
+  \widetilde h^{(\ell)}_j =
+  \begin{cases}
+    v^{(\ell)} & j=k,\\
+    h^{(\ell)}_j & j\neq k.
+  \end{cases}
+\end{equation}
+The patch is applied once, during the full-prompt prefill; cached
+autoregressive decoding steps are not modified.  This convention makes
+``layer $\ell$'' unambiguous and prevents an off-by-one comparison between a
+block's input and output.
+
+For each arbitrary input-space point $p_i$, we set
+\begin{equation}
+  v_i^{(\ell)}=p_i \quad\text{for every boundary }\ell.
+\end{equation}
+Thus the vector is not evolved by earlier blocks before being injected at a
+later depth.  This literal unchanged-vector intervention asks whether an
+input-space point remains textually decodable when placed into a different
+residual-stream distribution.  It is not a depth-matched Patchscope: arbitrary
+points have no native source context from which to extract a contextual state.
+
+We decode deterministically to isolate depth from sampling noise; stochastic
+stability at the embedding boundary is measured separately in the point
+experiment.  Let $z_{i,\ell}$ be the normalized BGE-M3 embedding of the
+definition produced for point $i$ at boundary $\ell$.  For two boundaries
+$\ell$ and $m$, we compute
+\begin{align}
+S_{\mathrm{same}}^{\ell,m}
+  &=\mathbb{E}_{i}[z_{i,\ell}^{\top}z_{i,m}],\\
+S_{\mathrm{different}}^{\ell,m}
+  &=\mathbb{E}_{i\neq j}[z_{i,\ell}^{\top}z_{j,m}],\\
+\Delta_{\mathrm{layer}}^{\ell,m}
+  &=S_{\mathrm{same}}^{\ell,m}
+    -S_{\mathrm{different}}^{\ell,m}.
+\end{align}
+The primary comparison fixes $\ell$ to the embedding intervention and sweeps
+$m$ over all pre-block boundaries.  We additionally perform cross-boundary
+nearest-neighbor retrieval: for each definition at $\ell$, we select the most
+similar point definition at $m$.  Accuracy above $1/N$ can reveal weak
+point-specific structure even when the mean cosine gap is small.  Bootstrap
+intervals resample points.
 
 \subsection{Point families}
 
@@ -208,11 +276,11 @@ $E_{\mathrm{hot}}-E_{\mathrm{cold}}$, their arithmetic mean, and a random unit
 direction scaled to the median lexical-offset norm.  This produces 600
 descriptions.
 
-We represent a textual transition by a difference of normalized description
-embeddings:
+Let $\bar z_{i,q,t}$ be the normalized mean description embedding at trajectory
+index $t$.  We represent an adjacent textual transition by:
 \begin{equation}
-  \delta_{i,q,\alpha,r,s}
-  =z_{i,q,\alpha_{s+1},r}-z_{i,q,\alpha_s,r}.
+  \delta_{i,q,t}
+  =\bar z_{i,q,t+1}-\bar z_{i,q,t}.
 \end{equation}
 Cosine similarity between deltas from different anchors estimates whether the
 same direction induces a shared semantic displacement.  The
@@ -242,6 +310,16 @@ among pairs and should not be read as confirmatory hypothesis tests.
 The scale probe uses six fresh continuous points, five descriptions per point,
 and norm multipliers $m\in\{0.5,1,2\}$ applied as $mv$.  Its seed is 2718 and
 it yields 90 additional descriptions.
+
+\paragraph{Layerwise protocol.}
+We sample 50 random-sphere and 50 diagonal-Gaussian points using the geometry
+in Section~\ref{sec:method}.  Qwen3-8B has 36 decoder blocks, giving 37
+evaluated boundaries when the embedding output is included.  Each unchanged
+point is injected once at every boundary and decoded greedily, yielding
+$100\times37=3{,}700$ definitions.  The layerwise run uses seed 4242.  Analysis
+uses only points with valid definitions at both compared boundaries; 17 of the
+100 embedding-boundary outputs are malformed, leaving 83 points in comparisons
+anchored at that boundary.
 
 \section{Results}
 
@@ -293,10 +371,10 @@ vectors as equally interpretable.
 
 \begin{table}[t]
 \centering
-\small
+\scriptsize
 \begin{tabular}{lrrr}
 \toprule
-Direction & Intra & Gap vs.\ .025 & 95\% interval \\
+Direction & Intra & Gap & 95\% CI \\
 \midrule
 small$\rightarrow$large & .125 & .100 & [.087,.167] \\
 cold$\rightarrow$hot    & .181 & .156 & [.146,.216] \\
@@ -379,50 +457,131 @@ we do not interpret 2.0 as generally optimal.  The result instead confirms that
 scale is an experimental variable that must be calibrated per model, point
 family, prompt, and direction.
 
+\subsection{Raw input-space meaning collapses beyond the first boundary}
+\label{sec:layer-results}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Boundary & Same & Different & Gap & Retrieval \\
+\midrule
+pre-block 0  & 1.000 & .537 & .463 & 1.000 \\
+pre-block 1  & .532 & .531 & .001 & .012 \\
+pre-block 8  & .540 & .539 & .000 & .024 \\
+pre-block 18 & .585 & .586 & -.000 & .072 \\
+pre-block 31 & .522 & .522 & .000 & .747 \\
+pre-block 35 & .524 & .524 & .000 & .193 \\
+\bottomrule
+\end{tabular}
+\caption{Definition similarity and top-1 point retrieval between the embedding
+intervention and selected pre-block boundaries.  Retrieval chance is 0.012
+over the 83 points with valid embedding-boundary outputs.}
+\label{tab:layer-points}
+\end{table}
+
+The embedding hook and the pre-block-0 hook intervene at the same effective
+location, and accordingly produce identical valid definitions: same-point
+cosine is 1.0 and retrieval is perfect.  At pre-block 1, however, the
+same-point advantage falls from 0.463 to 0.001 and retrieval reaches chance.
+Across pre-blocks 1--35, the aggregate cosine gap remains within approximately
+$\pm0.004$ of zero.  The same collapse occurs for both random-sphere and
+diagonal-Gaussian points.  Arbitrary vectors that are distinguishable at input
+therefore do not retain their textual identity when inserted unchanged into a
+later residual-stream distribution.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../runs/20260820T163553Z_layer_points_qwen/figures/layer_point_depth_curves.pdf}
+  \caption{Cross-layer definition similarity relative to the embedding
+  intervention.  Same-point and different-point curves overlap after
+  pre-block 0, leaving a near-zero cosine gap.}
+  \label{fig:layer-depth}
+\end{figure}
+
+Retrieval is mostly near chance through the network but rises sharply to 0.747
+at pre-block 31 before falling to 0.193 at pre-block 35.  This spike coexists
+with a near-zero mean cosine gap.  It may indicate a weak, highly distributed
+identity signal that nearest-neighbor ranking detects despite almost
+indistinguishable average similarities; alternatively, it may be a numerical
+or prompt-specific artifact.  We report it as an anomaly rather than evidence
+of recovered semantic meaning.  Confirming it requires replication with
+additional prompts, encoders, and depth-matched interventions.
+
 \section{Discussion}
 
-\paragraph{What is supported.}
-An arbitrary continuous input point can elicit more than generic completion
-behavior: repeated descriptions identify the same point substantially better
-than another point.  Moreover, semantic changes along some parallel
-trajectories agree across anchors.  This makes a measurable space-to-meaning
-interface possible without training an adapter or probe.
+\paragraph{Stable verbalization exists, but it is heterogeneous.}
+The point experiment rejects the simplest failure mode in which the definition
+prompt elicits interchangeable prose.  Valid descriptions of the same
+continuous point are substantially closer than descriptions of different
+points.  Yet the result varies by construction: interpolations and
+extrapolations are nearly as stable as token controls, whereas random-sphere
+and diagonal-Gaussian points are weaker.  Norm alone therefore does not define
+the region in which the model provides a reliable textual interface.
 
-\paragraph{What is not supported.}
-The descriptions are not guaranteed to reveal all information represented by a
-point, nor to be faithful mechanistic explanations.  We do not establish a
-global semantic manifold, a unique textual label for each point, or a causal
-feature of downstream model behavior.  The lexical offsets are constructed
-from known words; discovering and validating unknown directions remains open.
-The failed lexical mean also argues against assuming linear semantic
-composition from isolated successes.
+\paragraph{Direction meaning is a relational property.}
+The trajectory experiment asks a stricter question than point description.
+A useful direction must induce comparable semantic changes from different
+anchors.  Two lexical offsets satisfy this criterion, while a random control
+and even the arithmetic mean of the successful offsets do not.  Thus an
+interpretable displacement cannot be inferred merely from the interpretability
+of its endpoints or components.  Direction meaning is local to a tested set of
+anchors, amplitudes, and prompts, and linear vector composition need not imply
+linear composition of generated meanings.
 
-\paragraph{Geometry versus language prior.}
-The model's continuation depends jointly on the injected vector, the fixed
-question, and its learned language prior.  High within-point similarity could
-partly reflect deterministic attraction to a familiar completion basin.
-Between-point controls reduce but do not eliminate this concern.  Stronger
-faithfulness tests should compare prompts, models, paraphrases, nearest-token
-baselines, and behavioral consequences of the inferred interpretation.
+\paragraph{Fluency is not validation.}
+The model produces readable trajectory reports even for directions whose
+quantitative deltas are indistinguishable from the baseline.  This is a useful
+negative result: self-generated explanations can summarize evidence, but they
+cannot serve as their own ground truth.  Within-versus-between comparisons,
+negative controls, malformed-output rates, and retrieval tests are needed to
+separate intervention-specific information from prompt-conditioned rhetoric.
 
-\paragraph{Architecture is part of the intervention.}
-Input replacement only has a clean meaning when the vector supplied at lookup
-is the sole token-identity signal propagated forward.  Architectures that
-reintroduce a token-specific embedding at each layer silently violate this
-assumption.  Exact substitution tests and explicit architectural checks should
-therefore be standard for continuous-token interventions.
+\paragraph{Scale and depth define different interventions.}
+The scale probe is non-monotonic, showing that vocabulary-like norm is not
+automatically optimal.  The layerwise result sharpens this issue: an unchanged
+input-space point loses its textual identity immediately when inserted beyond
+the first-block boundary.  This does not show that later layers erase meaning.
+Rather, it shows that equal width does not make representations portable across
+depth.  Residual-stream norms, anisotropy, and learned coordinate systems
+change, so a raw input point is out of distribution at later boundaries.  A
+depth-matched Patchscope or learned cross-layer map asks a different question
+and is the appropriate next control.
+
+\paragraph{What the evidence does not establish.}
+We do not recover a global semantic manifold, a unique label for each vector,
+or a causally sufficient feature for downstream behavior.  A description is a
+joint product of the intervention, target prompt, model architecture, and
+language prior.  Between-object baselines reduce the possibility of generic
+completion collapse, but stronger faithfulness tests require prompt
+paraphrases, independent verbalizers, nearest-token controls, behavioral
+interventions, and replication across model families.  Architectures that
+reintroduce token identity at every layer additionally change the causal object
+being patched and must be treated separately.
 
 \section{Conclusion}
 
-We study natural-language interpretation of both points and directions in an
-LLM input embedding space.  Qwen3-8B gives point-specific descriptions for
-multiple families of off-vocabulary vectors, though random points are less
-stable and malformed outputs are common.  Across ten parallel trajectories,
-two lexical directions induce coherent semantic deltas while a lexical mean and
-a random control do not.  These mixed results are the intended outcome of the
-protocol: direction explanations become falsifiable empirical claims rather
-than fluent labels.  Scaling to more directions, prompts, models, and causal
-tests can determine where this interface is genuinely informative.
+We introduced a controlled framework for asking what points and directions in
+an LLM embedding space can be verbalized.  Direct substitution in Qwen3-8B
+produces point-specific descriptions for several classes of continuous vector,
+but stability degrades for more arbitrary samples and malformed generations
+remain common.  Parallel trajectories provide a falsifiable test for direction
+meaning: two lexical offsets induce shared textual changes across anchors,
+whereas a lexical mean and a random direction do not.  Scale is non-monotonic,
+and fluent model-written reports do not reliably distinguish successful
+directions from failures.
+
+The layerwise extension turns the same principle into a depth-sensitive test.
+Across 100 random points, input-level identity collapses as soon as the
+unchanged vectors are patched beyond the first-block boundary, despite an
+anomalous late-layer retrieval spike.  Input embedding space and later
+residual streams therefore cannot be treated as one interchangeable semantic
+coordinate system.  Together, these experiments recast natural-language
+explanations as measurements requiring controls rather than as
+self-authenticating interpretations.  Depth-matched patches, prompt and model
+replication, discovered directions, and causal task evaluations are the next
+steps toward determining when a space-to-meaning interface is informative.
 
 \section*{Limitations}
 
@@ -446,6 +605,15 @@ autoencoder directions, or behavioral steering vectors.  Finally, our
 experiment probes generated definitions rather than causal task behavior; a
 description can be stable and still be unfaithful to the computation used in
 other contexts.
+
+The layerwise protocol uses one target prompt, one sentence encoder, two random
+point families, and deterministic decoding.  Its unchanged raw vectors are
+deliberately out of distribution at later depths, so the observed collapse
+does not imply that native contextual representations are uninterpretable.
+The pre-block-31 retrieval spike is unexplained and should not be treated as a
+robust recovery without replication.  Results may also differ under norm
+matching, whitening, learned cross-layer maps, or depth-matched contextual
+patches.
 
 \section*{Ethical Considerations}
 
@@ -473,6 +641,12 @@ metrics, and two figures.  The scale probe contains 90 generations and its
 corresponding vectors and analyses.  Every run includes its resolved YAML
 configuration and metadata recording model classes, embedding shape, placeholder
 position and token, exactness-test result, software versions, and GPU.
+
+\paragraph{Layerwise artifacts.}
+The layerwise run contains 3,700 resumable JSONL rows spanning 100 points and
+37 boundaries.  Analysis stores BGE-M3 embeddings, pairwise comparisons,
+aggregate metrics, an agreement matrix, depth and point-family CSV tables,
+LaTeX tables, and PNG/PDF figures for agreement and retrieval.
 
 \paragraph{Seeds.}
 Point and direction sampling use the experiment seed.  Generation seeds are
