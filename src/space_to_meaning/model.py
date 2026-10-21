@@ -15,6 +15,15 @@ DTYPES = {
 }
 
 
+def _check_replacement_shape(replacement: torch.Tensor, states: torch.Tensor) -> None:
+    """Accept one vector (d,) shared by the batch, or one vector per row (B, d)."""
+    allowed = {(states.shape[-1],), (states.shape[0], states.shape[-1])}
+    if tuple(replacement.shape) not in allowed:
+        raise ValueError(
+            f"Expected vector shape in {sorted(allowed)}, got {tuple(replacement.shape)}."
+        )
+
+
 @dataclass(frozen=True)
 class PreparedPrompt:
     rendered: str
@@ -153,10 +162,7 @@ class InjectedLanguageModel:
                     "safe injection cannot be guaranteed."
                 )
             replacement = vector.to(device=output.device, dtype=output.dtype)
-            if replacement.shape != (output.shape[-1],):
-                raise ValueError(
-                    f"Expected vector shape {(output.shape[-1],)}, got {replacement.shape}."
-                )
+            _check_replacement_shape(replacement, output)
             patched = output.clone()
             patched[:, position, :] = replacement
             state["injected"] = True
@@ -175,7 +181,10 @@ class InjectedLanguageModel:
         self,
         vector: torch.Tensor,
         layer_index: int,
+        mode: str = "replace",
     ) -> Iterator[None]:
+        if mode not in {"replace", "add"}:
+            raise ValueError(f"Unknown injection mode {mode!r}; use 'replace' or 'add'.")
         layers = self.decoder_layers
         if not 0 <= layer_index < len(layers):
             raise ValueError(
@@ -205,13 +214,12 @@ class InjectedLanguageModel:
             replacement = vector.to(
                 device=hidden_states.device, dtype=hidden_states.dtype
             )
-            if replacement.shape != (hidden_states.shape[-1],):
-                raise ValueError(
-                    f"Expected vector shape {(hidden_states.shape[-1],)}, "
-                    f"got {replacement.shape}."
-                )
+            _check_replacement_shape(replacement, hidden_states)
             patched = hidden_states.clone()
-            patched[:, position, :] = replacement
+            if mode == "add":
+                patched[:, position, :] = patched[:, position, :] + replacement
+            else:
+                patched[:, position, :] = replacement
             state["injected"] = True
             return (patched, *inputs[1:])
 
@@ -269,6 +277,46 @@ class InjectedLanguageModel:
             )
         new_tokens = output[0, input_ids.shape[1] :]
         return self.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+
+    @torch.inference_mode()
+    def describe_batch(
+        self,
+        vectors: torch.Tensor,
+        seed: int,
+        layer_index: int | None = None,
+        mode: str = "replace",
+        **overrides: Any,
+    ) -> list[str]:
+        """Generate one description per row of ``vectors`` in a single batched call.
+
+        All rows share the same prompt, so no padding is needed. Sampling uses one RNG
+        stream seeded with ``seed`` for the whole batch.
+        """
+        if vectors.ndim != 2:
+            raise ValueError("vectors must have shape (batch, dimension).")
+        config = {**self.config, **overrides}
+        batch_size = vectors.shape[0]
+        input_ids = self.prompt.input_ids.to(self.input_device).expand(batch_size, -1)
+        attention_mask = self.prompt.attention_mask.to(self.input_device).expand(
+            batch_size, -1
+        )
+        set_seed(seed)
+        injection = (
+            self._embedding_injection(vectors)
+            if layer_index is None
+            else self._residual_injection(vectors, layer_index, mode)
+        )
+        with injection:
+            output = self.model.generate(
+                input_ids=input_ids.contiguous(),
+                attention_mask=attention_mask.contiguous(),
+                **self._generation_args(config),
+            )
+        new_tokens = output[:, input_ids.shape[1] :]
+        return [
+            self.tokenizer.decode(row, skip_special_tokens=True).strip()
+            for row in new_tokens
+        ]
 
     @torch.inference_mode()
     def capture_token_states(
